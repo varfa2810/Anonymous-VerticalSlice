@@ -1,0 +1,34 @@
+using Microsoft.AspNetCore.Http;
+using System.Net;
+using System.Text.Json;
+using Shared.DTOs;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
+
+namespace Exceptions
+{
+    public class ExceptionMiddleware(RequestDelegate next)
+    {
+        private readonly RequestDelegate _next = next;
+
+        public async Task Invoke(HttpContext context)
+        {
+            try
+            {
+                await _next(context);
+            }
+            catch (Exception ex)
+            {
+                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                context.Response.ContentType = "application/json";
+
+                var response = new ApiResponse<string>
+                {
+                    Status = HttpStatusCode.InternalServerError,
+                    Message = $"{ex.Message}."
+                };
+
+                await context.Response.WriteAsync(JsonSerializer.Serialize(response));
+            }
+        }
+    }
+}
